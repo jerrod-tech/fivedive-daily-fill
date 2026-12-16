@@ -108,7 +108,7 @@ input[type=password],input[type=text]{width:100%;padding:9px 11px;background:var
 </head><body>
 <div class="page">
   <h1>📥 Daily Weights — Auto-Fill</h1>
-  <div style="font-size:10px;color:var(--text-mute);margin-top:-8px;margin-bottom:8px">build 2026-12-16-rep2</div>
+  <div style="font-size:10px;color:var(--text-mute);margin-top:-8px;margin-bottom:8px">build 2026-12-16-rep3</div>
   <p class="sub">Drop your liquor sheet &amp; bottles/cans counts sheet photos and the Pixel sales report (.pdf or .txt) — the blank workbook loads on its own after the first time you drop it in. One button reads everything and fills the real spreadsheet — download it when it's done. Nothing is saved in this browser except the remembered template and the API key above.</p>
 
   <div class="card">
@@ -332,6 +332,9 @@ var FD_WELL_EXTRA = [
   { key: 'greentea', label: 'Green Tea Shot', oz: 0.5, prem: 0.5, re: /green\s*tea/i, guard: function (it) { return (/^shots?$/i.test(it.section) || /shot/i.test(it.name)) && !/sour|seltzer|\bcan\b|tallboy|non[-\s]?alc/i.test(it.name); } },
 ];
 
+// A whole bottle sold by the bottle ("Vintage Ink White Bottle") = 5 glasses on the glass-count rows.
+var FD_GLASSES_PER_BOTTLE = 5;
+var FD_BOTTLE_RE = /bottle|btl/i;
 var FD_WINE_ROWS = [
   { row: 3, label: 'Box Red',       re: /\bcab(?:ernet)?\b|malbec|house\s*red|\bred\b.*(?:wne|wine|glass)|(?:wne|wine|glass).*\bred\b/i, parts: [['Cab Sauv', /\bcab(?:ernet)?\b/i], ['Malbec', /malbec/i]], notBottle: true },
   { row: 4, label: 'Box Rose',      re: /ros[eé]\s*(wne|wine)?\s*glass/i },
@@ -499,7 +502,7 @@ function fdMapSales(report) {
       if (w.row <= 5 && /vintage\s*ink|19\s*crimes/i.test(it.name)) continue;
       if (w.notBottle && /bottle|btl|carafe|half/i.test(it.name)) continue;
       if (w.re.test(it.name)) {
-        n += it.qty; wineHit.add(it.name);
+        n += it.qty * (FD_BOTTLE_RE.test(it.name) ? FD_GLASSES_PER_BOTTLE : 1); wineHit.add(it.name);
         if (w.parts) {
           const part = w.parts.filter(pp => pp[1].test(it.name))[0];
           if (part) parts[part[0]] = (parts[part[0]] || 0) + it.qty; else other.push(it);
@@ -514,8 +517,8 @@ function fdMapSales(report) {
     }
   }
   for (const it of wineItems) if (!wineHit.has(it.name)) unmatched.push({ area: 'Wine', name: it.name, qty: it.qty });
-  // a whole bottle sold by the bottle ("Vintage Ink White Bottle") lands on a Vintage row, which counts GLASSES - flag it so it is not silently 1 glass
-  for (const it of wineItems) if (/bottle|btl/i.test(it.name) && wineHit.has(it.name)) notes.push({ kind: 'wine-bottle', qty: it.qty, detail: it.name });
+  // bottle sales are converted to glasses above (5 per bottle); report them so it is visible
+  for (const it of wineItems) if (FD_BOTTLE_RE.test(it.name) && wineHit.has(it.name)) notes.push({ kind: 'wine-bottle', qty: it.qty, detail: it.name, glasses: it.qty * FD_GLASSES_PER_BOTTLE });
 
   const D = edits['Draught '];
   let hhCoronitas = 0;
@@ -599,6 +602,8 @@ function fdMapSales(report) {
             + (dumpsterFromRb ? ' + ' + dumpsterFromRb + ' Make RB Dumpster Dive' : ''),
   });
   Object.keys(soldByRow).forEach(r => { BC['G' + r] = soldByRow[r]; });
+  const vodkaBombs = items.filter(i => /^bombs?$/i.test(i.section) && /vegas\s*bomb|vodka\s*bomb/i.test(i.name)).reduce((a, i) => a + i.qty, 0);
+  if (vodkaBombs) notes.push({ kind: 'vodka-bomb', qty: vodkaBombs, detail: 'Vodka Bombs ×' + vodkaBombs });
   if (hhCoronitas) notes.push({ kind: 'hh-coronitas', qty: hhCoronitas, detail: 'HH Coronitas ×' + hhCoronitas });
 
   // SAFETY NET: any Bar section the engine has no rule for would otherwise vanish silently (that is how a renamed category got lost).
@@ -2242,8 +2247,9 @@ async function fdRunFill() {
         var jl = nn.filter(function (x) { return x.kind === 'jello'; })[0];
         noteBits.push(jl ? 'Jello Shots ×' + jl.qty + ' → Jello Shots row (' + jl.detail + ')' : 'Jello Shots: none on this report');
         nn.filter(function (x) { return x.kind === 'jello-pack'; }).forEach(function (x) { noteBits.push('⚠ "' + x.detail + '" counted as ' + x.qty + ' — check if it is a multi-shot pack'); });
+        nn.filter(function (x) { return x.kind === 'vodka-bomb'; }).forEach(function (x) { noteBits.push(x.detail + ' counted in Bombs (' + (x.qty / 4) + ' Red Bull at 4 per can)'); });
         nn.filter(function (x) { return x.kind === 'hh-coronitas'; }).forEach(function (x) { noteBits.push(x.detail + ' counted on the Coronitas row (it is a can)'); });
-        nn.filter(function (x) { return x.kind === 'wine-bottle'; }).forEach(function (x) { noteBits.push('⚠ "' + x.detail + '" ×' + x.qty + ' counted as ' + x.qty + ' glass — a bottle is more than one glass, tell me how many'); });
+        nn.filter(function (x) { return x.kind === 'wine-bottle'; }).forEach(function (x) { noteBits.push('"' + x.detail + '" ×' + x.qty + ' = ' + x.glasses + ' glasses (5 per bottle)'); });
         var dn = map.dumpster;
         noteBits.push('Dumpster Dives ×' + dn.total + (dn.total ? ' (' + dn.standalone + ' sold + ' + dn.make + ' make + ' + dn.rb + ' make RB)' : '') + (tally.skipped ? ' — tally block NOT added: ' + tally.skipped : ' → tally block on Bottles & Cans'));
         var wx = map.wellExtra;
@@ -2463,7 +2469,7 @@ function fdRenderTally(map, mid) {
   if (map) {
     var dn = map.dumpster || {}, jl = (map.notes || []).filter(function (x) { return x.kind === 'jello'; })[0];
     h += '<h4>💣 Bombs, dumpster dives &amp; extras rung in so far</h4><table><tr><th>Item</th><th>Rung in</th><th>What it uses</th></tr>' +
-      '<tr><td>Jager Bombs</td><td>' + fdFmt(bombs) + '</td><td>' + fdFmt(bombs) + ' oz well + ' + fdFmt(bombRb) + ' Red Bull (4 bombs = 1 can) — already in the Redbull line above and the BAR sheet</td></tr>' +
+      '<tr><td>Bombs (Jager + Vodka)</td><td>' + fdFmt(bombs) + '</td><td>' + fdFmt(bombRb) + ' Red Bull (4 bombs = 1 can) — already in the Redbull line above and the BAR sheet. Jager bombs also pour 1 oz well Jager each.</td></tr>' +
       '<tr><td>Dumpster Dives</td><td>' + fdFmt(dn.total || 0) + '</td><td>' + fdFmt(dn.standalone || 0) + ' sold + ' + fdFmt(dn.make || 0) + ' "Make" (coolers) + ' + fdFmt(dn.rb || 0) + ' "Make RB" (Red Bull) — counted in the tally block on the Bottles &amp; Cans sheet, not taken off any one cooler</td></tr>' +
       '<tr><td>Jello Shots</td><td>' + fdFmt(jl ? jl.qty : 0) + '</td><td>Jello Shots row on Bottles &amp; Cans</td></tr></table>';
   }
