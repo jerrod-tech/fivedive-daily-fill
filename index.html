@@ -108,7 +108,7 @@ input[type=password],input[type=text]{width:100%;padding:9px 11px;background:var
 </head><body>
 <div class="page">
   <h1>📥 Daily Weights — Auto-Fill</h1>
-  <div style="font-size:10px;color:var(--text-mute);margin-top:-8px;margin-bottom:8px">build 2026-12-13-rx3</div>
+  <div style="font-size:10px;color:var(--text-mute);margin-top:-8px;margin-bottom:8px">build 2026-12-16-rep2</div>
   <p class="sub">Drop your liquor sheet &amp; bottles/cans counts sheet photos and the Pixel sales report (.pdf or .txt) — the blank workbook loads on its own after the first time you drop it in. One button reads everything and fills the real spreadsheet — download it when it's done. Nothing is saved in this browser except the remembered template and the API key above.</p>
 
   <div class="card">
@@ -213,16 +213,17 @@ function fdRowsToReport(rows) {
   const sections = {};
   const items    = [];
   const categories = {};
-  let current = null;
+  let current = null, cat = null;
 
   for (const r of rows) {
     if (r.level === 'category') {
       if (r.qty !== null) categories[r.name] = { qty: r.qty, value: r.value };
+      else cat = r.name;
       continue;
     }
     if (r.level === 'section') {
       if (r.qty === null) { current = r.name; }
-      else { sections[r.name] = { qty: r.qty, value: r.value }; current = null; }
+      else { sections[r.name] = { qty: r.qty, value: r.value, cat: cat }; current = null; }
       continue;
     }
     if (r.level === 'item' && current) {
@@ -301,8 +302,8 @@ var FD_JELLO_RE = /jell(?:o|-o|\s+o|y)[\s\-]*(?:shots?|shooters?|shotz)|\bjell[-
 var FD_JELLO_PACK_RE = /pack|\bpk\b|tray|dozen|bucket|tower|\bx\s*\d+|\d+\s*x\b/i;
 
 var FD_LIQ_ROWS = [
-  { row: 3,  label: 'Cocktails',         singles: ['Cocktails'],                     doubles: ['Double Cocktail'] },
-  { row: 4,  label: 'Classic Cocktails', singles: ['Classic Cocktails'],             doubles: ['Double Classic Cocktail'] },
+  { row: 3,  label: 'Cocktails',         singles: ['Cocktails'],                     doubles: ['Double Cocktail', 'Double Cocktails'] },
+  { row: 4,  label: 'Classic Cocktails', singles: ['Classic Cocktails', 'Dive Cocktails'], doubles: ['Double Classic Cocktail', 'Double Dive Cocktails'] },
   { row: 5,  label: 'Shots',             singles: ['Shots'],                         doubles: [] },
   { row: 6,  label: 'Whiskey',           singles: ['Rye / Bourbon / Whisky/Scotch'], doubles: ['DBL Rye/Bourbon/Whisky/Scotch'] },
   { row: 7,  label: 'Vodka',             singles: ['Vodka'],                         doubles: ['Double Vodka'] },
@@ -311,9 +312,12 @@ var FD_LIQ_ROWS = [
   { row: 10, label: 'Drink Specials',    singles: ['Daily Drink Specials'],          doubles: [] },
   { row: 11, label: 'Event Specials',    singles: ['Event Specials'],                doubles: [] },
   { row: 12, label: 'Month Features',    singles: [],                                doubles: ['Monthly Drink Features'] },
-  { row: 13, label: 'Premium',           singles: ['Premium'],                       doubles: [] },
+  { row: 13, label: 'Premium',           singles: ['Premium'],                       doubles: ['DBL Premium', 'Double Premium'] },
   { row: 14, label: 'Sig. Cocktails',    singles: ['Signature Cocktails'],           doubles: ['Double Signature Cocktails'] },
 ];
+// Pixel renamed the cocktail categories (Dec 2026). Row 4 reads both the old Classic names and the new Dive names (kept for backwards compatibility);
+// row 14 keeps Signature / Double Signature (old Signature = dive drinks, new Signature = classic drinks) - rows 4 + 14 together always hold all of them.
+var FD_IGNORED_SECTIONS = ['Bar Mods', 'Non-Alcoholic'];
 var FD_TEQUILA = { row: 15, singles: ['Tequila'], doubles: ['Double Tequila'] };
 var FD_WELL    = { row: 16, singles: ['Well'],    doubles: ['DBL Well'], spec: ['Happy Hour Spirits'] };
 var FD_BOMBS   = { row: 17, sections: ['Bombs'] };
@@ -399,7 +403,7 @@ var FD_BC_RULES = [
   { sec: /^tall\s*boys?$|^tb\s*specials?$|^tall\s*boys?\s*specials?$/i, re: /pabst|pbr/i,        row: 35 },
   { sec: /^tall\s*boys?$|^tb\s*specials?$|^tall\s*boys?\s*specials?$/i, re: /man\s*crush/i,      row: 36 },
   { sec: /^tall\s*boys?$|^tb\s*specials?$|^tall\s*boys?\s*specials?$/i, re: /gremlin/i,          row: 37 },
-  { sec: /^tall\s*boys?$|^tb\s*specials?$|^tall\s*boys?\s*specials?$/i, re: /death\s*wave|specials?\s*of\s*death/i, row: 38 },
+  { sec: /^tall\s*boys?$|^tb\s*specials?$|^tall\s*boys?\s*specials?$/i, re: /death\s*wave|\bsc\s*death\b|specials?\s*of\s*death/i, row: 38 },
   { sec: /^tall\s*boys?$|^tb\s*specials?$|^tall\s*boys?\s*specials?$/i, re: /wolf/i,             row: 39 },
   { sec: /^tall\s*boys?$|^tb\s*specials?$|^tall\s*boys?\s*specials?$/i, re: /dinosour|dinosaur/i,row: 40 },
   { sec: /^tall\s*boys?$|^tb\s*specials?$|^tall\s*boys?\s*specials?$/i, re: /hi[\s-]*cutie/i,    row: 41 },
@@ -510,15 +514,19 @@ function fdMapSales(report) {
     }
   }
   for (const it of wineItems) if (!wineHit.has(it.name)) unmatched.push({ area: 'Wine', name: it.name, qty: it.qty });
+  // a whole bottle sold by the bottle ("Vintage Ink White Bottle") lands on a Vintage row, which counts GLASSES - flag it so it is not silently 1 glass
+  for (const it of wineItems) if (/bottle|btl/i.test(it.name) && wineHit.has(it.name)) notes.push({ kind: 'wine-bottle', qty: it.qty, detail: it.name });
 
   const D = edits['Draught '];
+  let hhCoronitas = 0;
   const grid = {};
   FD_DRAUGHT_ROWS.forEach(b => grid[b] = { B: 0, C: 0, D: 0, E: 0 });
   for (const ds of FD_DRAUGHT_SECTIONS) {
     for (const it of items) {
       if (it.section !== ds.section) continue;
+      if (/coronita/i.test(it.name)) { hhCoronitas += it.qty; continue; }   // a can: already counted on Bottles & Cans row 13
       let rule = null;
-      for (const r of FD_DRAUGHT_RULES) if (r.re.test(it.name)) { rule = r; break; }
+      for (const r of FD_DRAUGHT_RULES) if (r.re.test(it.name)) { rule = r; break; }   // HH Coronitas is a can: counted on the Coronitas row of Bottles & Cans
       if (!rule) { unmatched.push({ area: 'Draught', name: it.name, qty: it.qty, section: it.section }); continue; }
       const parts = rule.blend || [[rule.brand, 1]];
       for (const [brand, frac] of parts) grid[brand][ds.col] += it.qty * frac;
@@ -591,6 +599,20 @@ function fdMapSales(report) {
             + (dumpsterFromRb ? ' + ' + dumpsterFromRb + ' Make RB Dumpster Dive' : ''),
   });
   Object.keys(soldByRow).forEach(r => { BC['G' + r] = soldByRow[r]; });
+  if (hhCoronitas) notes.push({ kind: 'hh-coronitas', qty: hhCoronitas, detail: 'HH Coronitas ×' + hhCoronitas });
+
+  // SAFETY NET: any Bar section the engine has no rule for would otherwise vanish silently (that is how a renamed category got lost).
+  // List every Bar section that no rule reads, so a rename or a brand-new category is flagged on the Fill instead of quietly dropped.
+  const readSecs = new Set(['Draught', 'Well', 'DBL Well', 'Bombs', 'Tequila', 'Double Tequila', 'Happy Hour Spirits', 'Wine', 'Dumpster Dives', 'Monthly Drink Features', 'Red Bull']
+    .concat(FD_DRAUGHT_SECTIONS.map(d => d.section)));
+  FD_LIQ_ROWS.forEach(r => { r.singles.concat(r.doubles).forEach(n => readSecs.add(n)); });
+  FD_TEQUILA.singles.concat(FD_TEQUILA.doubles, FD_WELL.singles, FD_WELL.doubles, FD_WELL.spec, FD_BOMBS.sections).forEach(n => readSecs.add(n));
+  Object.keys(S).forEach(name => {
+    if (S[name].cat && S[name].cat !== 'Bar') return;
+    if (readSecs.has(name) || FD_BC_SCOPED.some(re => re.test(name)) || FD_IGNORED_SECTIONS.indexOf(name) >= 0) return;
+    if (!(S[name].qty > 0)) return;
+    unmatched.push({ area: 'Whole category not on the sheet', name: name, qty: S[name].qty, section: name });
+  });
 
   return {
     edits, unmatched, notes, dumpster, wellExtra,
@@ -2220,6 +2242,8 @@ async function fdRunFill() {
         var jl = nn.filter(function (x) { return x.kind === 'jello'; })[0];
         noteBits.push(jl ? 'Jello Shots ×' + jl.qty + ' → Jello Shots row (' + jl.detail + ')' : 'Jello Shots: none on this report');
         nn.filter(function (x) { return x.kind === 'jello-pack'; }).forEach(function (x) { noteBits.push('⚠ "' + x.detail + '" counted as ' + x.qty + ' — check if it is a multi-shot pack'); });
+        nn.filter(function (x) { return x.kind === 'hh-coronitas'; }).forEach(function (x) { noteBits.push(x.detail + ' counted on the Coronitas row (it is a can)'); });
+        nn.filter(function (x) { return x.kind === 'wine-bottle'; }).forEach(function (x) { noteBits.push('⚠ "' + x.detail + '" ×' + x.qty + ' counted as ' + x.qty + ' glass — a bottle is more than one glass, tell me how many'); });
         var dn = map.dumpster;
         noteBits.push('Dumpster Dives ×' + dn.total + (dn.total ? ' (' + dn.standalone + ' sold + ' + dn.make + ' make + ' + dn.rb + ' make RB)' : '') + (tally.skipped ? ' — tally block NOT added: ' + tally.skipped : ' → tally block on Bottles & Cans'));
         var wx = map.wellExtra;
