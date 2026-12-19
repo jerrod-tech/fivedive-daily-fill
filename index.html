@@ -4144,7 +4144,7 @@
         <button class="btn btn-primary" onclick="lockProceedFromPick()">Continue →</button>
       </div>
       <div class="lock-msg" id="lockMsgPick"></div>
-      <div style="margin-top:16px;font-size:10px;color:rgba(255,255,255,0.25);text-align:center">v22.147</div>
+      <div style="margin-top:16px;font-size:10px;color:rgba(255,255,255,0.25);text-align:center">v22.148</div>
     </div>
 
     <!-- Stage: Setup (first time for this account) -->
@@ -4256,14 +4256,14 @@
         </a>
       </div>
       <div class="app-switch-row">
-        <a class="app-switch-btn inventory" onclick="openInventoryApp()" href="#" style="cursor:pointer;text-decoration:none">
+        <a class="app-switch-btn inventory" onclick="return openInventoryApp(event)" href="#" style="cursor:pointer;text-decoration:none">
           <svg class="app-switch-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
           Inventory Hub ↗
         </a>
       </div>
       <div class="fd-sys-only" id="fdSysLaunch"></div>
       <div class="app-switch-row">
-        <a class="app-switch-btn dailyfill" onclick="openDailyFillApp()" href="#" style="cursor:pointer;text-decoration:none">
+        <a class="app-switch-btn dailyfill" onclick="return openDailyFillApp(event)" href="https://jerrod-tech.github.io/fivedive-daily-fill/" style="cursor:pointer;text-decoration:none">
           <svg class="app-switch-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           Daily Fill ↗
         </a>
@@ -4460,13 +4460,13 @@
     </a>
 
     <div class="nav-section-label">Inventory</div>
-    <div class="nav-item inventory-link" onclick="openInventoryApp()" style="cursor:pointer">
+    <div class="nav-item inventory-link" onclick="openInventoryApp(event)" style="cursor:pointer">
       <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
       Inventory Hub
       <span class="nav-badge" style="margin-left:auto;font-size:8px;padding:1px 5px;">↗</span>
     </div>
     <div class="fd-sys-only" id="fdSysNav"></div>
-    <div class="nav-item dailyfill-link" onclick="openDailyFillApp()" style="cursor:pointer">
+    <div class="nav-item dailyfill-link" onclick="openDailyFillApp(event)" style="cursor:pointer">
       <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
       Daily Fill
       <span class="nav-badge" style="margin-left:auto;font-size:8px;padding:1px 5px;">↗</span>
@@ -6313,7 +6313,7 @@
 
       <div class="section-strip"><span class="label">About</span></div>
       <div class="card">
-        <div class="stat-row"><span class="k">Version</span><span class="v">v22.147 · Open Bar App button above Send Bar App (prev: v22.146 · Merch Log on the + quick-actions menu, Website button moved to the sidebar (prev: v22.145 · Forms &amp; Documents library (view/print/download), roster update (prev: v22.144 · Merch Log: dictate "gave Kayla a Fireball shirt", ask "did she get one yet?" (prev: v22.143 · Magic League button (manager-only) (prev: v22.142 · Fix: Send Bar App sidebar button + phone hub/notification button now tappable (prev: v22.141 · Send Bar App: invite bartenders by text, email or link (prev: v22.140 · FOH + BOH inventory buttons (prev: v22.139 · Weights Hub removed (prev: v22.138 · Kitchen Costing: plate costs from the costing workbook, cost &amp; margin on menu items, price book, invoice paste (prev: v22.137 · Video uploads: Team Watch + Manager Chat videos stored in R2, shared with the team (prev: v22.136 · Team notes + Performers calendar in shift alerts (prev: v22.135 · Shift alerts; v22.134 · Cohesion: unified tiles, tags and links; hex avatars; Promo-style empty states; panel entrance (prev: v22.133 · Promo Studio colour way: navy + hot pink + cream, Barlow Condensed (prev: v22.132 · HUD + rock wall: gig-poster wall back behind the HUD, lighter glass panels, wall on sign-in (prev: v22.131 · HUD theme (Classic look one tap away in the sidebar footer) (prev: v22.130 · Sales &amp; Costs: weekly Pixel sales + food, costs, pricing, brand top/bottom sellers, Save as PDF, one-page dashboard (prev: v22.127 · Large-party alerts: popup for every manager, dashboard card, scheduled-day notes for Brent/Matt/Payton (prev: v22.126 · Legibility: brighter secondary/tertiary text, 12px+ small-text floor, heavier micro-labels (prev: v22.125 · Sign-in fix: new/reset passwords keep working after sign-out (prev: v22.124 · Titles: Brent = Executive Chef, Matt = Sous Chef (prev: v22.123 · Roster: Matt = Sous Chef; Carrington + Austin match Kenzi/Jay access (prev: v22.122 · Sidebar: riveted iron plate, chain dividers, slat nav (gunmetal / branding-iron active / masking tape / copper), stamped badges (prev: v22.121 · Grit pass: rusted bolted frames, slat rows, chalk X / worn-gold star, burning crimson badges, stencil headers (prev: v22.120 · Plate UI heavier: opaque steel frames, bigger rivets, condensed type, chunkier checks, bolder buttons (prev: v22.119 · Industrial plate UI: riveted panels, cream headers, strip checklists with X/star/skull checks, steel/brass/crimson buttons (prev: v22.118 · Dive-bar wall background (gig-poster brick, vignette, glass panels) (prev: v22.117 · Logo fix: wordmark/cassette now real images (rendered blank on some browsers) (prev: v22.116 · Brand: real Five &amp; Dive wordmark in sidebar, mobile bar and lock screen; cassette art on lock screen and dashboard (prev: v22.115 · Flagship pass: brand mark in sidebar/lock, command-strip dashboard, cinematic lock screen, mobile tab bar (prev: v22.114 · Move Images to Cloud now saves instantly and sticks (prev: v22.113 · Sync Options panel fixed (prev: v22.112 · Promos Edit/Remove fixed, deleted posters stay deleted, images stored in cloud (prev: v22.111 · Staff Audits restyled to the v22.110 design system (prev: v22.110 · Visual refresh: deep-slate design system, no serif/mono chrome, glass panels, new nav (prev: v22.109 · Staff Audits: on-phone audit forms, per-manager schedule, employee audit files (prev: v22.108 · Manuals: Thirty Percent Framework Added (prev: Coaching Write-Up/Audit, photo, team notify, cross-device sync)))))))))))))))))))))))))))))))))</span></div>
+        <div class="stat-row"><span class="k">Version</span><span class="v">v22.148 · Fix: Daily Fill / Inventory sidebar buttons open again (prev: v22.147 · Open Bar App button above Send Bar App (prev: v22.146 · Merch Log on the + quick-actions menu, Website button moved to the sidebar (prev: v22.145 · Forms &amp; Documents library (view/print/download), roster update (prev: v22.144 · Merch Log: dictate "gave Kayla a Fireball shirt", ask "did she get one yet?" (prev: v22.143 · Magic League button (manager-only) (prev: v22.142 · Fix: Send Bar App sidebar button + phone hub/notification button now tappable (prev: v22.141 · Send Bar App: invite bartenders by text, email or link (prev: v22.140 · FOH + BOH inventory buttons (prev: v22.139 · Weights Hub removed (prev: v22.138 · Kitchen Costing: plate costs from the costing workbook, cost &amp; margin on menu items, price book, invoice paste (prev: v22.137 · Video uploads: Team Watch + Manager Chat videos stored in R2, shared with the team (prev: v22.136 · Team notes + Performers calendar in shift alerts (prev: v22.135 · Shift alerts; v22.134 · Cohesion: unified tiles, tags and links; hex avatars; Promo-style empty states; panel entrance (prev: v22.133 · Promo Studio colour way: navy + hot pink + cream, Barlow Condensed (prev: v22.132 · HUD + rock wall: gig-poster wall back behind the HUD, lighter glass panels, wall on sign-in (prev: v22.131 · HUD theme (Classic look one tap away in the sidebar footer) (prev: v22.130 · Sales &amp; Costs: weekly Pixel sales + food, costs, pricing, brand top/bottom sellers, Save as PDF, one-page dashboard (prev: v22.127 · Large-party alerts: popup for every manager, dashboard card, scheduled-day notes for Brent/Matt/Payton (prev: v22.126 · Legibility: brighter secondary/tertiary text, 12px+ small-text floor, heavier micro-labels (prev: v22.125 · Sign-in fix: new/reset passwords keep working after sign-out (prev: v22.124 · Titles: Brent = Executive Chef, Matt = Sous Chef (prev: v22.123 · Roster: Matt = Sous Chef; Carrington + Austin match Kenzi/Jay access (prev: v22.122 · Sidebar: riveted iron plate, chain dividers, slat nav (gunmetal / branding-iron active / masking tape / copper), stamped badges (prev: v22.121 · Grit pass: rusted bolted frames, slat rows, chalk X / worn-gold star, burning crimson badges, stencil headers (prev: v22.120 · Plate UI heavier: opaque steel frames, bigger rivets, condensed type, chunkier checks, bolder buttons (prev: v22.119 · Industrial plate UI: riveted panels, cream headers, strip checklists with X/star/skull checks, steel/brass/crimson buttons (prev: v22.118 · Dive-bar wall background (gig-poster brick, vignette, glass panels) (prev: v22.117 · Logo fix: wordmark/cassette now real images (rendered blank on some browsers) (prev: v22.116 · Brand: real Five &amp; Dive wordmark in sidebar, mobile bar and lock screen; cassette art on lock screen and dashboard (prev: v22.115 · Flagship pass: brand mark in sidebar/lock, command-strip dashboard, cinematic lock screen, mobile tab bar (prev: v22.114 · Move Images to Cloud now saves instantly and sticks (prev: v22.113 · Sync Options panel fixed (prev: v22.112 · Promos Edit/Remove fixed, deleted posters stay deleted, images stored in cloud (prev: v22.111 · Staff Audits restyled to the v22.110 design system (prev: v22.110 · Visual refresh: deep-slate design system, no serif/mono chrome, glass panels, new nav (prev: v22.109 · Staff Audits: on-phone audit forms, per-manager schedule, employee audit files (prev: v22.108 · Manuals: Thirty Percent Framework Added (prev: Coaching Write-Up/Audit, photo, team notify, cross-device sync))))))))))))))))))))))))))))))))))</span></div>
         <div class="stat-row"><span class="k">Storage Used</span><span class="v" id="storageUsed">—</span></div>
         <div class="stat-row"><span class="k">Last Backup</span><span class="v" id="lastBackup">never</span></div>
         <div class="stat-row"><span class="k">This Device</span><span class="v" id="deviceInfo">—</span></div>
@@ -17712,11 +17712,13 @@ async function invTestServerUrl() {
     toast('Could not reach inventory server', 'error');
   }
 }
-function openInventoryApp() {
+function openInventoryApp(ev) {
+  try { if(ev && ev.preventDefault) ev.preventDefault(); } catch(_){}
   const fallback = 'http://127.0.0.1:8765';
   const saved = STATE.inventory && STATE.inventory.localServerUrl ? STATE.inventory.localServerUrl : fallback;
   const url = String(saved || fallback).trim().replace(/\/+$/, '') || fallback;
-  window.location.href = url;
+  window.location.assign(url);
+  return false;
 }
 // ============================================================
 // v22.141: SEND BAR APP — invite bartenders to the standalone Bartender Daily Weigh-In app.
@@ -18731,8 +18733,13 @@ function renderFdSystems(){
   if(N) N.innerHTML = FD_SYSTEMS.map(s => '<a class="nav-item sys-' + s.id + '" href="' + s.url + '" target="_blank" rel="noopener" style="text-decoration:none">' + nsvg(s.icon) + s.navLabel + '<span class="nav-badge" style="margin-left:auto;font-size:8px;padding:1px 5px;">↗</span></a>').join('');
   applyFdSystemsAccess();
 }
-function openDailyFillApp() {
-  window.location.href = 'https://jerrod-tech.github.io/fivedive-daily-fill/';
+function openDailyFillApp(ev) {
+  // v22.148: the sidebar link is an <a href="#">; without preventDefault the browser followed "#" right after this
+  // navigation started, cancelled it and just reloaded the Command Center home page.
+  try { if(ev && ev.preventDefault) ev.preventDefault(); } catch(_){}
+  try { if(typeof closeSidebar === 'function') closeSidebar(); } catch(_){}
+  window.location.assign('https://jerrod-tech.github.io/fivedive-daily-fill/');
+  return false;
 }
 function saveBridge(){
   const url = document.getElementById('bridgeUrl').value.trim();
