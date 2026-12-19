@@ -2642,7 +2642,28 @@ async function fdRunFill() {
     var devCells = 0, midMode = fdMode() === 'mid';
     if (staleNote && staleNote.length) results.push({ label: '🧹 Old numbers removed from the workbook', ok: false, detail: staleNote.length + ' cell(s) held numbers that are not in the shared counts, so they were blanked: ' + staleNote.slice(0, 8).map(function (x) { return x.sheet.replace('Bottles & Cans', 'B&C') + ' ' + x.ref + ' (' + x.val + ')'; }).join(', ') + (staleNote.length > 8 ? ', …' : '') + '. Only counts saved in the app are used now.' });
     if (FD.dev && FD.dev.built && FD.dev.built.cells > 0) {
-      var useBuilt = midMode ? fdMidBuild(FD.dev.built) : FD.dev.built;
+      var baseBuilt = FD.dev.built;
+      var photoReqTotal = (typeof reqByBin !== 'undefined' && reqByBin)
+        ? ((reqByBin.Well || []).length + (reqByBin.Tequila || []).length + (reqByBin.Premium || []).length)
+        : 0;
+      if (photoReqTotal > 0 && FD.dev.rows) {
+        var mergedRows = Object.assign({}, FD.dev.rows);
+        [['Well', 'W'], ['Tequila', 'T'], ['Premium', 'P']].forEach(function (pair) {
+          var bin = pair[0], letter = pair[1];
+          (reqByBin[bin] || []).forEach(function (e, idx) {
+            if (!e) return;
+            mergedRows['re' + letter + 'photo' + idx] = {
+              f: {
+                p:  { v: String(e.product || ''), ts: 1, by: 'Photo' },
+                b:  { v: (e.bottles !== '' && e.bottles != null) ? String(e.bottles) : '', ts: 1, by: 'Photo' },
+                oz: { v: (e.oz !== '' && e.oz != null) ? String(e.oz) : '', ts: 1, by: 'Photo' }
+              }
+            };
+          });
+        });
+        baseBuilt = fdBuildDeviceEdits(mergedRows);
+      }
+      var useBuilt = midMode ? fdMidBuild(baseBuilt) : baseBuilt;
       var devApplied = BASE_DEV_APPLY(bytes, useBuilt, fflate);
       bytes = devApplied.bytes; devCells = devApplied.written;
       var st = FD.dev.built.stat;
