@@ -71,7 +71,7 @@ td.cell.bad{outline:2px solid #e53935;outline-offset:-2px}
 .wshead{display:flex;gap:8px;margin-bottom:8px}
 .wshead .bar{flex:1;background:var(--grey);border:1px solid #000;font-weight:700;font-size:16px;padding:6px 8px}
 .wshead .date{width:240px;border:1px solid #000;font-weight:700;font-size:14px;padding:8px;text-align:left}
-.rxnote{font-size:11.5px;color:#5f6b7a;margin:8px 2px 6px}.rxadd{margin:6px 6px 0 0;padding:8px 12px;border:1px dashed #8a94a3;border-radius:8px;background:#fff;color:#334;font-size:13px;font-weight:600}table.rx{margin-top:8px}
+.rxnote{font-size:11.5px;color:#5f6b7a;margin:8px 2px 6px}.rxadd{margin:6px 6px 0 0;padding:8px 12px;border:1px dashed #8a94a3;border-radius:8px;background:#fff;color:#334;font-size:13px;font-weight:600}table.rx{margin-top:8px}button.rqv{border:0;background:transparent;color:#b3261e;font-size:20px;font-weight:700;width:100%;height:100%;min-height:34px}
 .ws-grid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);grid-template-areas:"open" "close" "band" "owine" "cwine" "chg" "req"}
 .g-open{grid-area:open}.g-close{grid-area:close}.g-band{grid-area:band}.g-owine{grid-area:owine}.g-cwine{grid-area:cwine}.g-chg{grid-area:chg}.g-req{grid-area:req}
 @media(min-width:640px){.ws-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"open close" "band band" "owine cwine" "chg ." "req req"}}
@@ -115,6 +115,22 @@ table.bc td.hcol{background:var(--grey);font-size:11px;white-space:normal;line-h
 #tabs .sp{flex:1}
 #tabs .ver{font-size:10px;color:#777;padding-bottom:6px}
 
+/* B&C requisition entries */
+.bqb{width:100%;height:100%;min-height:34px;border:0;background:transparent;font:inherit;font-weight:700;font-size:14px;color:#6b7785}
+.bqb.has{color:#0a1f44;font-size:15px}
+#bqModal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:98;display:none;align-items:flex-end;justify-content:center}
+#bqModal.show{display:flex}
+#bqModal .card{background:#fff;border-radius:16px 16px 0 0;padding:16px;width:100%;max-width:520px;max-height:85vh;overflow:auto;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+#bqModal h2{margin:0 0 8px;font-size:18px;display:flex;justify-content:space-between;align-items:center}
+#bqModal h2 button{border:0;background:#e3e8ef;border-radius:8px;width:36px;height:36px;font-size:18px}
+.bqe{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid #cfd6df;border-radius:8px;margin-bottom:6px;font-size:14px}
+.bqe .a{font-weight:800;min-width:50px;text-align:right}.bqe .a.neg{color:#b26a00}
+.bqe .w{flex:1;color:#555;font-size:12px}.bqe button{border:0;background:#fde2e2;border-radius:6px;width:30px;height:30px}
+.bqe.void .a,.bqe.void .w{text-decoration:line-through;opacity:.5}
+.bqadd{display:flex;gap:6px;margin-top:10px}.bqadd input{flex:1;min-width:0;font-size:20px;padding:10px;border:2px solid #9aa4b2;border-radius:8px}
+.bqadd button{border:0;border-radius:10px;font-size:16px;font-weight:800;padding:0 14px;color:#fff;background:#107c41}.bqadd button.ret{background:#b26a00}
+.bqtot{margin-top:10px;font-size:14px;color:#333}
+#bqLog{max-width:900px;margin:12px auto 0;font-size:13px}#bqLog table{width:100%;border-collapse:collapse}#bqLog td,#bqLog th{border-bottom:1px solid #ddd;padding:4px 6px;text-align:left}#bqLog td.a{text-align:right;font-weight:700}
 /* modal */
 #nameModal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99;display:none;align-items:center;justify-content:center;padding:20px}
 #nameModal.show{display:flex}
@@ -140,7 +156,7 @@ table.bc td.hcol{background:var(--grey);font-size:11px;white-space:normal;line-h
 <div id="banner"></div>
 
 <div id="ws" class="sheet active"><div class="paper" id="wsPaper"></div><div class="pager"><button id="goBc" class="next">Next page: Bottles &amp; Cans &rarr;</button></div></div>
-<div id="bc" class="sheet"><div class="paper"><div class="bcwrap" id="bcWrap"></div><div class="foot" id="bcFoot"></div></div><div class="pager"><button id="goWs" class="back">&larr; Back to Weight Sheet</button></div></div>
+<div id="bc" class="sheet"><div class="paper"><div class="bcwrap" id="bcWrap"></div><div class="foot" id="bcFoot"></div><div id="bqLog"></div></div><div class="pager"><button id="goWs" class="back">&larr; Back to Weight Sheet</button></div></div>
 
 <div id="tabs">
   <button id="tabWs" class="on">Weight Sheet<span class="bdg" id="bdgWs">0</span></button>
@@ -148,6 +164,13 @@ table.bc td.hcol{background:var(--grey);font-size:11px;white-space:normal;line-h
   <span class="sp"></span>
   <span class="ver" id="ver"></span>
 </div>
+
+<div id="bqModal"><div class="card">
+  <h2><span id="bqTitle"></span><button type="button" id="bqX">×</button></h2>
+  <div id="bqList"></div>
+  <div class="bqadd"><input id="bqIn" type="text" inputmode="decimal" autocomplete="off" placeholder="6 or 6+12"><button type="button" id="bqAdd">+ Add</button><button type="button" class="ret" id="bqRet">− Return</button></div>
+  <div class="bqtot" id="bqTot"></div>
+</div></div>
 
 <div id="nameModal"><div class="card">
   <h2>Who's entering numbers?</h2>
@@ -159,7 +182,7 @@ table.bc td.hcol{background:var(--grey);font-size:11px;white-space:normal;line-h
 <script>
 (function () {
 'use strict';
-var BUILD = '2026-12-13-rx1';
+var BUILD = '2026-12-19-unlim1';
 var WORKER = 'https://fd-cc-sync.jlsutherland24.workers.dev';
 var SECRET = ['Five', 'And', 'Dive', '20', '24'].join('');
 
@@ -167,8 +190,9 @@ var SECRET = ['Five', 'And', 'Dive', '20', '24'].join('');
 var LIQ_TYPES = ['Well', 'Tequila', 'Premium', 'Premium', 'Premium', 'Premium', 'Premium', 'Premium'];
 var WINE = ['Malbec', 'Cab Sav', 'Box Rose', 'Box White', 'Vintage Ink Red', 'Vintage Ink White'];
 var REQ_GROUPS = [['Well', 8], ['Tequila', 2], ['Premium', 15]];       // rows 5-12, 13-14, 15-29
-var RX_GROUPS = [['Well', 0, 10], ['Tequila', 10, 25], ['Premium', 25, 50]];   // extra pull lines rx0-49, beyond the 25 lines on the sheet
-var rxMin = [0, 0, 0], rxSig = '';
+var RX_GROUPS = [['Well', 0, 10], ['Tequila', 10, 25], ['Premium', 25, 50]];   // OLDER extra pull lines rx0-49 (still shown/counted if they hold data)
+var RE_LETTER = ['W', 'T', 'P'];                                               // UNLIMITED extra pulls: lines  re<W|T|P><id>  (p, b, oz, x = voided)
+var reOpen = [false, false, false], reBuilt = '';
 var WREQ = [['Box Red', 148.25], ['Box Rose', 148.25], ['Box White', 148.25], ['Vintage Ink Red', 44], ['Vintage Ink White', 44]];
 var BC = [{"t":"h","row":3,"label":"Coolers/Seltzers"},{"t":"i","row":4,"name":"Twisted Tea"},{"t":"i","row":5,"name":"Ole Assorted"},{"t":"i","row":6,"name":"Smirnoff Ice"},{"t":"i","row":7,"name":"Simply Spiked"},{"t":"i","row":8,"name":"Coors Slushies"},{"t":"i","row":9,"name":"Smirnoff Lemonade"},{"t":"s","row":10,"label":"COOLERS / BEER BOTTLES SOLD","from":4,"to":9},{"t":"y","row":11,"label":"******************Check Specials*********************"},{"t":"h","row":12,"label":"Small Cans/Non Alcs"},{"t":"i","row":13,"name":"Coronitas"},{"t":"i","row":14,"name":"Coors LT"},{"t":"i","row":15,"name":"Miller High Life"},{"t":"i","row":16,"name":"Coors Original"},{"t":"i","row":17,"name":"Lucky"},{"t":"i","row":18,"name":"Pilsner"},{"t":"i","row":19,"name":"Canadian"},{"t":"i","row":20,"name":"kokanee"},{"t":"i","row":21,"name":"Budweiser"},{"t":"i","row":22,"name":"Non Alcs Assorted"},{"t":"s","row":23,"label":"355ML CANS SOLD","from":13,"to":22},{"t":"y","row":24,"label":""},{"t":"h","row":25,"label":"Bottles Beer"},{"t":"i","row":26,"name":"Stella"},{"t":"i","row":27,"name":"Heineken"},{"t":"i","row":28,"name":"Michelob"},{"t":"i","row":29,"name":"Keiths"},{"t":"i","row":30,"name":"Corona"},{"t":"s","row":31,"label":"355ML BOTTLES SOLD","from":26,"to":30},{"t":"y","row":32,"label":""},{"t":"h","row":33,"label":"Tallboy"},{"t":"i","row":34,"name":"Strongbow"},{"t":"i","row":35,"name":"PBR"},{"t":"i","row":36,"name":"SS Man Crush"},{"t":"i","row":37,"name":"SC Gremlin IPA"},{"t":"i","row":38,"name":"SC Deathwave"},{"t":"i","row":39,"name":"SC Wolf"},{"t":"i","row":40,"name":"Dinosour Assorted"},{"t":"i","row":41,"name":"Hi Cutie"},{"t":"i","row":42,"name":"TS Apricot Tea"},{"t":"i","row":43,"name":"TS Sangria Peach"},{"t":"i","row":44,"name":"Railyard Peach"},{"t":"i","row":45,"name":"Steigl Radler"},{"t":"i","row":46,"name":"88 Coffee Stout"},{"t":"i","row":47,"name":"Glutenberg"},{"t":"s","row":48,"label":"TALLBOYS SOLD","from":34,"to":47},{"t":"y","row":49,"label":"****************Check Specials*****************"},{"t":"h","row":50,"label":"Extras"},{"t":"i","row":51,"name":"Redbull"},{"t":"i","row":52,"name":"Jello Shots"},{"t":"i","row":53,"name":"Pop Cans"},{"t":"s","row":54,"label":"REDBULL SOLD","from":51,"to":51}];
 
@@ -293,15 +317,15 @@ function buildWs() {
 function buildBc() {
   var h = '<table class="x bc"><colgroup><col style="width:27%"><col style="width:12%"><col style="width:15%"><col style="width:9%"><col style="width:14%"><col style="width:8%"><col style="width:8%"><col style="width:7%"></colgroup>';
   h += '<tr><td class="grey" colspan="8" style="height:22px"></td></tr>';
-  h += '<tr><td class="grey"></td><td class="hcol">START</td><td class="hcol">REQUISITION</td><td class="hcol">B+C</td><td class="hcol">CHANGEOVER</td><td class="hcol">USAGE</td><td class="hcol">Items Sold</td><td class="hcol">+ / -</td></tr>';
+  h += '<tr><td class="grey"></td><td class="hcol">START</td><td class="hcol">REQUISITION</td><td class="hcol">B+C</td><td class="hcol">CHANGEOVER</td><td class="hcol">USAGE</td><td class="hcol">CLOSE</td><td class="hcol">+ / -</td></tr>';
   BC.forEach(function (r) {
     if (r.t === 'h') h += '<tr><td colspan="8" class="grey">' + esc(r.label) + '</td></tr>';
     else if (r.t === 'y') h += '<tr><td colspan="8" class="yel" style="height:' + (r.label ? 24 : 20) + 'px;font-size:12px">' + esc(r.label) + '</td></tr>';
     else if (r.t === 's') h += '<tr class="sub" data-sub="' + r.row + '"><td class="nm">' + esc(r.label) + '</td><td data-calc="sb:' + r.row + '"></td><td data-calc="sr:' + r.row + '"></td><td data-calc="sd:' + r.row + '"></td><td data-calc="se:' + r.row + '"></td><td data-calc="sf:' + r.row + '"></td><td data-calc="sg:' + r.row + '"></td><td data-calc="sh:' + r.row + '"></td></tr>';
     else {
       var L = 'bc' + r.row;
-      h += '<tr><td class="nm">' + esc(r.name) + '</td>' + cellTd(L, 's', 'n') + cellTd(L, 'r', 'r') + '<td data-calc="d:' + r.row + '"></td>' + cellTd(L, 'c', 'n') +
-        '<td data-calc="f:' + r.row + '"></td><td class="cell dis" title="Filled automatically from the Pixel sales report">POS</td><td class="dk" data-calc="h:' + r.row + '"></td></tr>';
+      h += '<tr><td class="nm">' + esc(r.name) + '</td>' + cellTd(L, 's', 'n') + '<td class="cell"><button type="button" class="bqb" data-row="' + r.row + '">＋</button></td>' + '<td data-calc="d:' + r.row + '"></td>' + cellTd(L, 'c', 'n') +
+        '<td data-calc="f:' + r.row + '"></td>' + cellTd(L, 'k', 'n') + '<td class="dk" data-calc="h:' + r.row + '"></td></tr>';
     }
   });
   h += '</table>';
@@ -309,15 +333,75 @@ function buildBc() {
 }
 
 /* ===================== live formulas (same math as the workbook) ===================== */
+/* ---- Bottles & Cans requisition entries: each pull is its own shared line bq<id> {r: item row, v: amount (negative = returned), x: voided}
+   with its own who/when. The old single Req text on bc{row} still counts as one entry. ---- */
+var bqTot = {}, bqRow = null;
+function bqEntries() {
+  var out = [];
+  BC.forEach(function (r) {
+    if (r.t !== 'i') return; var raw = getF('bc' + r.row, 'r'); if (raw === '') return; var n = evalSum(raw); if (n == null) return;
+    var m = S.rows['bc' + r.row].f.r || {}; out.push({ line: 'bc' + r.row, row: r.row, v: n, ts: m.ts || 0, by: m.by || '', legacy: true, raw: raw, voided: false });
+  });
+  Object.keys(S.rows).forEach(function (l) {
+    if (!/^bq/.test(l)) return; var row = parseInt(getF(l, 'r'), 10), n = evalSum(getF(l, 'v')); if (isNaN(row) || n == null) return;
+    var m = S.rows[l].f.v || {}; out.push({ line: l, row: row, v: n, ts: m.ts || 0, by: m.by || '', legacy: false, voided: getF(l, 'x') !== '' });
+  });
+  out.sort(function (a, b) { return (a.ts - b.ts) || (a.line < b.line ? -1 : 1); });
+  return out;
+}
+function bqTime(ts) { return ts ? new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''; }
+function bqName(row) { var x = BC.filter(function (b) { return b.t === 'i' && b.row === row; })[0]; return x ? x.name : 'row ' + row; }
+function bqRenderUi(ents, tot) {
+  var btns = document.querySelectorAll('.bqb');
+  for (var i = 0; i < btns.length; i++) {
+    var row = +btns[i].getAttribute('data-row'), t = tot[row], n = ents.filter(function (e) { return e.row === row && !e.voided; }).length, txt = t == null ? '＋' : fmt(t) + (n > 1 ? '·' + n : '');
+    if (btns[i].textContent !== txt) btns[i].textContent = txt; btns[i].className = 'bqb' + (t == null ? '' : ' has');
+  }
+  var log = $('bqLog');
+  if (log) log.innerHTML = !ents.length ? '' : '<b>Req log — every cooler/can pull</b><table><tr><th>Time</th><th>Who</th><th>Item</th><th style="text-align:right">Amt</th></tr>' + ents.slice().reverse().map(function (e) {
+    return '<tr' + (e.voided ? ' style="opacity:.5;text-decoration:line-through"' : '') + '><td>' + (bqTime(e.ts) || '—') + '</td><td>' + esc(e.by || '?') + '</td><td>' + esc(bqName(e.row)) + '</td><td class="a">' + (e.v > 0 ? '+' : '') + e.v + '</td></tr>'; }).join('') + '</table>';
+  if (bqRow != null) {
+    var mine = ents.filter(function (e) { return e.row === bqRow; });
+    $('bqTitle').textContent = bqName(bqRow) + ' — req';
+    $('bqList').innerHTML = mine.length ? mine.map(function (e) {
+      return '<div class="bqe' + (e.voided ? ' void' : '') + '"><span class="a' + (e.v < 0 ? ' neg' : '') + '">' + (e.v > 0 ? '+' : '') + e.v + '</span><span class="w">' + esc(e.by || '?') + (e.ts ? ' · ' + bqTime(e.ts) : '') + (e.legacy ? ' · typed in Req' : '') + (e.voided ? ' · voided' : '') + '</span>' +
+        (e.voided ? '' : '<button type="button" data-void="' + e.line + '" aria-label="Void">×</button>') + '</div>'; }).join('') : '<div class="bqtot">No pulls yet for this item tonight.</div>';
+    $('bqTot').innerHTML = 'Total req: <b>' + (tot[bqRow] == null ? 0 : fmt(tot[bqRow])) + '</b>';
+  }
+}
+function bqOpen(row) {
+  if (!DEVICE) { askName(); return; }
+  bqRow = row; $('bqModal').classList.add('show'); recalc(); $('bqIn').value = ''; setTimeout(function () { $('bqIn').focus(); }, 40);
+}
+function bqClose() { bqRow = null; $('bqModal').classList.remove('show'); }
+function bqAdd(sign) {
+  if (bqRow == null) return; var n = evalSum($('bqIn').value.trim()); if (n == null || n === 0) { $('bqIn').focus(); return; }
+  if (sign < 0) n = -Math.abs(n);
+  var line = 'bq' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  setField(line, 'r', String(bqRow)); setField(line, 'v', String(n));
+  $('bqIn').value = ''; $('bqIn').focus();
+}
+document.addEventListener('click', function (e) {
+  var t = e.target; if (!t || !t.classList) return;
+  if (t.classList.contains('bqb')) { bqOpen(+t.getAttribute('data-row')); return; }
+  var v = t.getAttribute && t.getAttribute('data-void');
+  if (v) { if (/^bq/.test(v)) setField(v, 'x', '1'); else setField(v, 'r', ''); return; }
+  if (t.id === 'bqX' || t.id === 'bqModal') bqClose();
+  else if (t.id === 'bqAdd') bqAdd(1); else if (t.id === 'bqRet') bqAdd(-1);
+});
+document.addEventListener('keydown', function (e) { if (e.target && e.target.id === 'bqIn' && e.key === 'Enter') { e.preventDefault(); bqAdd(1); } });
+
 function recalc() {
+  var bqEnts = bqEntries(); bqTot = {}; bqEnts.forEach(function (e) { if (!e.voided) bqTot[e.row] = (bqTot[e.row] || 0) + e.v; });
   var cells = document.querySelectorAll('[data-calc]');
   // Pre-compute helpers
   function sumField(prefixLines, f) { var t = 0, any = false; prefixLines.forEach(function (l) { var n = num(getF(l, f)); if (n != null) { t += n; any = true; } }); return any ? t : 0; }
   var groups = []; var idx = 0;
   REQ_GROUPS.forEach(function (g) { var ls = []; for (var k = 0; k < g[1]; k++, idx++) ls.push('rq' + idx); groups.push(ls); });
   RX_GROUPS.forEach(function (g, gi) { for (var n = g[1]; n < g[2]; n++) groups[gi].push('rx' + n); });
+  Object.keys(S.rows).forEach(function (l) { var m = /^re([WTP])/.exec(l); if (m && !getF(l, 'x')) groups[RE_LETTER.indexOf(m[1])].push(l); });
   function bcCalc(row) {
-    var L = 'bc' + row, s = num(getF(L, 's')), r = evalSum(getF(L, 'r')), c = num(getF(L, 'c'));
+    var L = 'bc' + row, s = num(getF(L, 's')), r = bqTot[row] == null ? null : bqTot[row], c = num(getF(L, 'c'));
     var d = (s == null && r == null) ? null : (s || 0) + (r || 0);
     var f = (c == null) ? null : c - (d || 0);
     return { s: s, r: r, c: c, d: d, f: f };
@@ -357,41 +441,86 @@ function recalc() {
     }
     if (el.textContent !== out) el.textContent = out;
   }
+  bqRenderUi(bqEnts, bqTot);
+  syncExtras();
   var nWs = 0, nBc = 0;
-  Object.keys(S.rows).forEach(function (l) { var f = S.rows[l].f; Object.keys(f).forEach(function (k) { if (f[k].v !== '' && f[k].v != null) { if (l.indexOf('bc') === 0) nBc++; else nWs++; } }); });
+  Object.keys(S.rows).forEach(function (l) { var f = S.rows[l].f; Object.keys(f).forEach(function (k) { if (f[k].v !== '' && f[k].v != null) { if (l.indexOf('bc') === 0 || l.indexOf('bq') === 0) nBc++; else nWs++; } }); });
   $('bdgWs').textContent = nWs; $('bdgBc').textContent = nBc;
   // footer: last change
   var best = null;
   Object.keys(S.rows).forEach(function (l) { var f = S.rows[l].f; Object.keys(f).forEach(function (k) { if (!best || f[k].ts > best.ts) best = f[k]; }); });
-  $('bcFoot').textContent = best ? ('Last change: ' + (best.by || 'device') + ' at ' + new Date(best.ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '. "POS" = Items Sold fills in automatically from the Pixel report when the sheet is built.') : '"POS" = Items Sold fills in automatically from the Pixel report when the sheet is built.';
+  $('bcFoot').textContent = best ? ('Last change: ' + (best.by || 'device') + ' at ' + new Date(best.ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '. CLOSE = the end-of-night count. Items Sold comes from the Pixel report when the Excel is built.') : 'CLOSE = the end-of-night count. Items Sold comes from the Pixel report when the Excel is built.';
 }
 
-/* ===================== extra pull lines (when the 25 requisition lines are full) ===================== */
-function rxHas(n) { return ['p', 'b', 'oz'].some(function (f) { var v = getF('rx' + n, f); return v !== '' && v != null; }); }
-function rxShown(gi) { var g = RX_GROUPS[gi], last = -1; for (var n = g[1]; n < g[2]; n++) if (rxHas(n)) last = n - g[1]; return Math.min(g[2] - g[1], Math.max(last + 1, rxMin[gi])); }
-function renderExtras(force) {
-  var wrap = $('rxWrap'); if (!wrap) return;
-  var shown = RX_GROUPS.map(function (g, gi) { return rxShown(gi); }), sig = shown.join(',');
-  if (!force && sig === rxSig) return;
-  rxSig = sig;
-  var h = '<div class="rxnote">Out of lines? Tap <b>+ Add</b> for more pulls — they count in the totals above and go in the Excel. Use minus numbers for a return (empty or unused bottle).</div>';
-  RX_GROUPS.forEach(function (g, gi) {
-    if (shown[gi]) {
-      h += '<table class="x rx"><colgroup><col style="width:17%"><col style="width:35%"><col style="width:24%"><col style="width:24%"></colgroup><tr><th colspan="4" class="grey">EXTRA PULLS — ' + g[0].toUpperCase() + '</th></tr>';
-      for (var k = 0; k < shown[gi]; k++) { var L = 'rx' + (g[1] + k); h += '<tr><td class="lab">' + g[0] + '</td><td class="cell">' + inp(L, 'p', 't') + '</td>' + cellTd(L, 'b', 'n') + cellTd(L, 'oz', 'n') + '</tr>'; }
-      h += '</table>';
-    }
-    h += '<button type="button" class="rxadd" data-g="' + gi + '">+ Add extra ' + g[0] + ' pull</button> ';
+/* ===================== UNLIMITED extra pulls (after the fixed requisition lines) ===================== */
+/* Every extra pull is its own shared line  re<W|T|P><id>  with a unique id, so any number of tablets/phones can add pulls at the
+   same moment, nothing ever overwrites anything and there is no limit. Older rx0-49 lines that hold data still show here too. */
+function newReId(gi) { return 're' + RE_LETTER[gi] + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+function reLinesFor(gi) {
+  var out = [], re = new RegExp('^re' + RE_LETTER[gi] + '[0-9a-z]+$');
+  Object.keys(S.rows).forEach(function (l) {
+    if (re.test(l)) out.push(l);
+    else if (/^rx\d+$/.test(l)) { var n = +l.slice(2); if (n >= RX_GROUPS[gi][1] && n < RX_GROUPS[gi][2] && rxHas(n)) out.push(l); }
   });
-  wrap.innerHTML = h;
-  var els = wrap.querySelectorAll('input.in'); for (var i = 0; i < els.length; i++) paintOne(els[i], false);
-  recalc();
+  return out.sort();
+}
+function rxHas(n) { return ['p', 'b', 'oz'].some(function (f) { var v = getF('rx' + n, f); return v !== '' && v != null; }); }
+function lineHas(l) { return ['p', 'b', 'oz'].some(function (f) { var v = getF(l, f); return v !== '' && v != null; }); }
+function ensureExtrasShell() {
+  var wrap = $('rxWrap'); if (!wrap) return null;
+  if (!wrap.firstChild) {
+    var h = '<div class="rxnote">No limit on pulls: when the lines above are full, tap <b>+ Add pull</b> and keep going. Use minus numbers for a return (empty or unused bottle). Every pull is kept with who and when.</div>';
+    RX_GROUPS.forEach(function (g, gi) {
+      h += '<div id="reBin' + gi + '" style="display:none"><table class="x rx"><colgroup><col style="width:15%"><col style="width:31%"><col style="width:20%"><col style="width:20%"><col style="width:14%"></colgroup>' +
+        '<tr><th colspan="5" class="grey">EXTRA PULLS — ' + g[0].toUpperCase() + '</th></tr><tbody id="reT' + gi + '"></tbody></table></div>' +
+        '<button type="button" class="rxadd" data-g="' + gi + '">+ Add ' + g[0] + ' pull</button> ';
+    });
+    wrap.innerHTML = h;
+  }
+  return wrap;
+}
+function addExtraRow(gi, line) {
+  var tb = $('reT' + gi); if (!tb || tb.querySelector('tr[data-line="' + line + '"]')) return null;
+  var tr = document.createElement('tr'); tr.setAttribute('data-line', line);
+  tr.innerHTML = '<td class="lab">' + RX_GROUPS[gi][0] + '</td><td class="cell">' + inp(line, 'p', 't') + '</td>' + cellTd(line, 'b', 'n') + cellTd(line, 'oz', 'n') + '<td class="cell"><button type="button" class="rqv" data-voidre="' + line + '" title="Void this pull">×</button></td>';
+  var before = null, kids = tb.children; for (var i = 0; i < kids.length; i++) { if ((kids[i].getAttribute('data-line') || '') > line) { before = kids[i]; break; } }
+  tb.insertBefore(tr, before);
+  var els = tr.querySelectorAll('input.in'); for (var k = 0; k < els.length; k++) paintOne(els[k], false);
+  return tr;
+}
+function syncExtras() {
+  if (!ensureExtrasShell()) return;
+  RX_GROUPS.forEach(function (g, gi) {
+    var lines = reLinesFor(gi), tb = $('reT' + gi), lastBlank = false;
+    lines.forEach(function (l) { addExtraRow(gi, l); });
+    var rows = tb.children, anyVisible = false, blank = null;
+    for (var i = 0; i < rows.length; i++) {
+      var l2 = rows[i].getAttribute('data-line'), voided = !!getF(l2, 'x');
+      rows[i].style.display = voided ? 'none' : '';
+      if (!voided) { anyVisible = true; if (!lineHas(l2)) blank = rows[i]; }
+    }
+    // keep one blank row ready at the bottom once a bin is in use, so the next pull is just "type"
+    if ((reOpen[gi] || lines.length) && !blank) { addExtraRow(gi, newReId(gi)); anyVisible = true; }
+    $('reBin' + gi).style.display = anyVisible || reOpen[gi] ? '' : 'none';
+  });
+}
+function renderExtras(force) {
+  var wrap = ensureExtrasShell(); if (!wrap) return;
+  if (force) { wrap.innerHTML = ''; reOpen = [false, false, false]; ensureExtrasShell(); }
+  syncExtras();
 }
 document.addEventListener('click', function (e) {
-  var b = e.target; if (!b.classList || !b.classList.contains('rxadd')) return;
-  var gi = +b.getAttribute('data-g'); rxMin[gi] = Math.min(RX_GROUPS[gi][2] - RX_GROUPS[gi][1], rxShown(gi) + 1);
-  renderExtras(true);
-  var g = RX_GROUPS[gi], el = document.querySelector('input.in[data-l="rx' + (g[1] + rxShown(gi) - 1) + '"][data-f="p"]'); if (el) el.focus();
+  var b = e.target; if (!b.classList) return;
+  if (b.classList.contains('rxadd')) {
+    var gi = +b.getAttribute('data-g'); reOpen[gi] = true; syncExtras();
+    var tb = $('reT' + gi), rows = tb.children, el = null;
+    for (var i = rows.length - 1; i >= 0; i--) { if (rows[i].style.display !== 'none' && !lineHas(rows[i].getAttribute('data-line'))) { el = rows[i].querySelector('input.in'); break; } }
+    if (el) el.focus();
+  } else if (b.getAttribute && b.getAttribute('data-voidre')) {
+    var line = b.getAttribute('data-voidre');
+    if (lineHas(line)) { if (!confirm('Void this pull? It stays in the log as voided and is not counted.')) return; setField(line, 'x', '1'); }
+    else { var tr = b.closest('tr'); if (tr) tr.parentNode.removeChild(tr); }
+  }
 });
 
 /* ===================== painting values into inputs ===================== */
@@ -438,13 +567,13 @@ document.addEventListener('keydown', function (e) {
 document.addEventListener('focusin', function (e) { var el = e.target; if (el.classList && el.classList.contains('in') && el.select) { try { el.select(); } catch (x) {} } });
 
 /* ===================== sync ===================== */
-var mode = null, modeAt = 0, pushing = false, pushAgain = false, pushTimer = null, pullTimer = null, status = 'local', lastOk = 0;
+var lastErr = '', mode = null, modeAt = 0, pushing = false, pushAgain = false, pushTimer = null, pullTimer = null, status = 'local', lastOk = 0;
 function H() { return { 'Content-Type': 'application/json', 'X-FD-Secret': SECRET }; }
 function setStatus(s) { status = s; if (s === 'ok') lastOk = Date.now(); setChip(); }
 function setChip() {
   var chip = $('chip'), n = Object.keys(S.dirty).length;
   chip.className = '';
-  if (status === 'offline') { chip.classList.add('offline'); chip.textContent = 'Offline · ' + n + ' waiting'; }
+  if (status === 'offline') { chip.classList.add('offline'); chip.textContent = 'Offline · ' + n + ' waiting' + (lastErr ? ' · server said ' + lastErr : ''); }
   else if (n || pushing) { chip.classList.add('saving'); chip.textContent = 'Saving…'; }
   else if (status === 'ok') { chip.textContent = '● Live · synced ' + new Date(lastOk).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }); }
   else { chip.classList.add('local'); chip.textContent = 'Connecting…'; }
@@ -492,12 +621,12 @@ async function doPull() {
       var line = it.key.slice(prefix.length), ch = mergeRemote(line, (obj && obj.f) || {});
       if (ch.length) {
         changedAny = true;
-        if (/^rx\d+$/.test(line)) needRx = true;
+        if (/^r[xe]/.test(line)) needRx = true;
         ch.forEach(function (f) { var el = document.querySelector('input.in[data-l="' + line + '"][data-f="' + f + '"]'); if (el) paintOne(el, true); });
       }
     });
     if (mode === 'sheets' && data.serverTs) S.serverTs = Math.max(S.serverTs, data.serverTs);
-    saveLocal(); if (needRx) renderExtras(false); if (changedAny) recalc();
+    saveLocal(); if (changedAny) recalc();
     if (Object.keys(S.dirty).length && mode === 'boh') schedulePush();
     setStatus('ok');
     return true;
@@ -518,13 +647,18 @@ async function doPush() {
       snap[line] = S.dirty[line];
       items.push({ key: 'fdsheet:' + day + ':' + line, data: JSON.stringify({ f: r.f }), ts: mx || Date.now() });
     });
-    if (items.length) {
-      var res = await fetch(WORKER + (mode === 'sheets' ? '/sync/sheets' : '/sync/boh'), { method: 'POST', headers: H(), body: JSON.stringify({ items: items }) });
+    // small batches: the free Cloudflare plan allows ~50 database queries per request and each line costs 2, so one big batch
+    // (e.g. after a spell offline) could be rejected over and over. 10 lines per request always fits.
+    for (var ci = 0; ci < items.length; ci += 10) {
+      var res = await fetch(WORKER + (mode === 'sheets' ? '/sync/sheets' : '/sync/boh'), { method: 'POST', headers: H(), body: JSON.stringify({ items: items.slice(ci, ci + 10) }) });
       if (!res.ok) throw new Error('HTTP ' + res.status);
+      items.slice(ci, ci + 10).forEach(function (it) { var l = it.key.slice(('fdsheet:' + day + ':').length); if (S.dirty[l] === snap[l]) delete S.dirty[l]; });   // saved: stop re-sending it
     }
+    lastErr = '';
     if (day === S.day) Object.keys(snap).forEach(function (l) { if (S.dirty[l] === snap[l]) delete S.dirty[l]; });
     saveLocal(); setStatus('ok');
   } catch (e) {
+    lastErr = (e && e.message && e.message !== 'offline') ? e.message : '';
     setStatus('offline'); clearTimeout(pushTimer); pushTimer = setTimeout(doPush, 8000);
   } finally {
     pushing = false; setChip();

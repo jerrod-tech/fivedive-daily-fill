@@ -122,7 +122,7 @@ input[type=password],input[type=text]{width:100%;padding:9px 11px;background:var
 </head><body>
 <div class="page">
   <h1>📥 Daily Weights — Auto-Fill</h1>
-  <div style="font-size:10px;color:var(--text-mute);margin-top:-8px;margin-bottom:8px">build 2026-12-19-tpl3</div>
+  <div style="font-size:10px;color:var(--text-mute);margin-top:-8px;margin-bottom:8px">build 2026-12-19-unlim1</div>
   <p class="sub">Drop your liquor sheet &amp; bottles/cans counts sheet photos and the Pixel sales report (.pdf or .txt) — the blank workbook loads on its own after the first time you drop it in. One button reads everything and fills the real spreadsheet — download it when it's done. Nothing is saved in this browser except the remembered template and the API key above.</p>
 
   <div class="card">
@@ -855,6 +855,26 @@ function fdAddWellExtra(zipBytes, wx, fflate) {
   if (!pPath || !files[pPath]) return { bytes: zipBytes, written: 0, skipped: 'Pixel Rung In sheet not found' };
   let xml = dec.decode(files[pPath]);
   const MARK = 'WELL OZ: BOMBS';
+  /* The 2027 template already PRINTS this block (labels, I/J formulas, I15 total, BAR!D11 already adds I15) — then only the three
+     count cells H12:H14 need filling. (Before this, the printed block was mistaken for "other content" and the counts never landed.) */
+  const printed = /<c r="I15"[^>]*><f>SUM\(I12:I14\)<\/f>/.test(xml) && /<c r="I12"[^>]*><f>H12\*/.test(xml);
+  if (printed) {
+    const rowsP = wx && wx.rows ? wx.rows : [];
+    const q = k => { const r0 = rowsP.filter(r => r.key === k)[0]; return r0 && r0.qty ? r0.qty : 0; };
+    const setP = fdSetCells(xml, { H12: q('bomb'), H13: q('deadpool'), H14: q('greentea') });
+    files[pPath] = enc.encode(setP.xml);
+    let barMsgP = null;
+    if (bPath && files[bPath]) {
+      let bx = dec.decode(files[bPath]);
+      const mm = /(<c r="D11"[^>]*>)<f>([^<]*)<\/f>(?:<v>[^<]*<\/v>)?<\/c>/.exec(bx);
+      if (!mm) barMsgP = 'BAR!D11 not found';
+      else if (mm[2].indexOf("'Pixel Rung In '!I15") < 0) {
+        if (/^'Pixel Rung In '!C16\+'Pixel Rung In '!D16\*2\+'Pixel Rung In '!E16\*0\.75$/.test(mm[2].replace(/&apos;/g, "'"))) { bx = bx.replace(mm[0], mm[1] + '<f>' + mm[2] + "+'Pixel Rung In '!I15</f></c>"); files[bPath] = enc.encode(bx); }
+        else barMsgP = 'BAR!D11 formula was changed from the standard one — left alone';
+      }
+    } else barMsgP = 'BAR sheet not found';
+    return { bytes: fflate.zipSync(files, { level: 6 }), written: setP.applied.length, skipped: null, barNote: barMsgP };
+  }
   const ours = xml.indexOf(MARK) >= 0;
   const cellRe = ref => new RegExp('<c r="' + ref + '"(?:[^>]*/>|[^>]*>[\\s\\S]*?</c>)');
   const refs = [];
@@ -1092,9 +1112,9 @@ function fdBcReqTotal(rows, row) { var t = fdBcReqTotals(fdBcReqEntries(rows)); 
 // has extra lines, same-product pulls are added together; if it STILL doesn't fit, the leftover lines are folded into one
 // "Other pulls" line. Bin totals (what the BAR sheet reads) are always exact, and every raw pull goes to the Req Log.
 var FD_REQ_BINS = [
-  { bin: 'Well',    cap: 14, fixedN: 8,  q0: 0,  row0: 5,  rx0: 0,  rx1: 10 },
-  { bin: 'Tequila', cap: 4,  fixedN: 2,  q0: 8,  row0: 19, rx0: 10, rx1: 25 },
-  { bin: 'Premium', cap: 25, fixedN: 15, q0: 10, row0: 23, rx0: 25, rx1: 50 },
+  { bin: 'Well',    cap: 14, fixedN: 8,  q0: 0,  row0: 5,  rx0: 0,  rx1: 10, L: 'W' },
+  { bin: 'Tequila', cap: 4,  fixedN: 2,  q0: 8,  row0: 19, rx0: 10, rx1: 25, L: 'T' },
+  { bin: 'Premium', cap: 25, fixedN: 15, q0: 10, row0: 23, rx0: 25, rx1: 50, L: 'P' },
 ];
 function fdReqLine(rows, line, bin, slot, kind) {
   var p = fdDevVal(rows, line, 'p'), b = fdDevNum(fdDevVal(rows, line, 'b')), oz = fdDevNum(fdDevVal(rows, line, 'oz'));
@@ -1103,12 +1123,25 @@ function fdReqLine(rows, line, bin, slot, kind) {
   ['p', 'b', 'oz'].forEach(function (k) { var m = meta[k]; if (m && m.v !== '' && m.v != null && (m.ts || 0) >= ts) { ts = m.ts || 0; by = m.by || ''; } });
   return { bin: bin, line: line, slot: slot, kind: kind, p: p, b: b, oz: oz, ts: ts, by: by };
 }
+// UNLIMITED pulls: every "+ Add pull" beyond the fixed lines is its own shared line  re<W|T|P><id>  (fields p, b, oz, and x = voided),
+// created with a unique id so any number of devices can add pulls at the same time with no limit and no overwriting.
+function fdReLines(rows, L) {
+  var re = new RegExp('^re' + L + '[0-9a-z]+$'), out = [];
+  Object.keys(rows || {}).forEach(function (l) { if (re.test(l)) out.push(l); });
+  return out.sort();
+}
+function fdReVoided(rows, line) { return fdDevVal(rows, line, 'x') !== ''; }
 function fdPlanReqs(rows) {
-  var edits = {}, log = [], notes = [], count = 0, perBin = {};
+  var edits = {}, log = [], notes = [], count = 0, perBin = {}, voided = 0;
   FD_REQ_BINS.forEach(function (B) {
     var fixed = [], extra = [], i, n, L;
     for (i = 0; i < B.fixedN; i++) { L = fdReqLine(rows, 'rq' + (B.q0 + i), B.bin, i, 'rq'); if (L) fixed.push(L); }
     for (n = B.rx0; n < B.rx1; n++) { L = fdReqLine(rows, 'rx' + n, B.bin, n, 'rx'); if (L) extra.push(L); }
+    fdReLines(rows, B.L).forEach(function (ln) {
+      if (fdReVoided(rows, ln)) { if (fdReqLine(rows, ln, B.bin, 0, 're')) voided++; return; }
+      L = fdReqLine(rows, ln, B.bin, 0, 're'); if (L) extra.push(L);
+    });
+    extra.sort(function (a, b) { return (a.ts - b.ts) || (a.line < b.line ? -1 : 1); });   // pulls in the order they were made
     var all = fixed.concat(extra); count += all.length; perBin[B.bin] = all.length;
     function put(row, e) { if (e.p !== '') edits['J' + row] = e.p; if (e.b != null) edits['K' + row] = e.b; if (e.oz != null) edits['L' + row] = e.oz; }
     {                                                      // pulls fill the bin's rows top to bottom, no gaps
@@ -1137,7 +1170,9 @@ function fdPlanReqs(rows) {
     }
     all.forEach(function (l) { log.push(l); });
   });
-  return { edits: edits, log: log, notes: notes, count: count, perBin: perBin };
+  if (voided) notes.push(voided + ' voided pull(s) were left out');
+  var who = {}; log.forEach(function (l) { var k = l.by || '?'; who[k] = (who[k] || 0) + 1; });
+  return { edits: edits, log: log, notes: notes, count: count, perBin: perBin, voided: voided, who: who };
 }
 
 function fdBuildDeviceEdits(rows) {
@@ -1465,7 +1500,7 @@ function fdApplyPhotoEdits(zipBytes, photoEdits, fflate) {
 Object.assign(root, {
   FD_WEIGHT_LIQ_ROWS, FD_WEIGHT_LIQ_BIN_OF_ROW, FD_WEIGHT_WINE_TYPES, FD_WEIGHT_REQ_BLOCKS,
   fdBuildLiquorCloseEdits, fdBuildLiquorOpenEdits, fdBuildWineEdits, fdBuildReqEdits, fdBuildBcChangeoverEdits, fdBuildDeviceEdits, fdApplyDeviceEdits,
-  fdForceSetCells, fdApplyPhotoEdits, fdClearStaleCells, fdAddReqLog, fdPlanReqs, fdBcReqEntries, fdBcReqTotals, fdBcReqTotal, fdAddBcReqLog, fdNewReqLayout, FD_REQ_UI_FIXED,
+  fdForceSetCells, fdApplyPhotoEdits, fdClearStaleCells, fdAddReqLog, fdPlanReqs, fdReLines, fdReVoided, fdBcReqEntries, fdBcReqTotals, fdBcReqTotal, fdAddBcReqLog, fdNewReqLayout, FD_REQ_UI_FIXED,
 });
 
 })(window);
@@ -1659,15 +1694,68 @@ function fdClearPull(pre, q) {
   fdLxRecalc();
 }
 function fdWineWarn() {
-  FD_PULL_PRE.forEach(function (pp) {
-    for (var q = 0; q < pp[1]; q++) {
-      var pe = document.getElementById(pp[0] + 'P' + q), w = document.getElementById(pp[0] + 'W' + q); if (!pe || !w) continue;
-      var hit = pe.value && FD_WINE_RE.test(pe.value);
-      w.style.display = hit ? 'block' : 'none';
-      if (hit) w.textContent = '🍷 That looks like wine — wine goes under Wine ▸ Req (Box Red = Malbec + Cab). Here it is counted as liquor bottles.';
-    }
+  var ids = [];
+  FD_PULL_PRE.forEach(function (pp) { for (var q = 0; q < pp[1]; q++) ids.push([pp[0], q]); });
+  FD_LX_BINS.forEach(function (B) { B.dyn.forEach(function (x) { ids.push([x.pre, x.i]); }); });
+  ids.forEach(function (pq) {
+    var pe = document.getElementById(pq[0] + 'P' + pq[1]), w = document.getElementById(pq[0] + 'W' + pq[1]); if (!pe || !w) return;
+    var hit = pe.value && FD_WINE_RE.test(pe.value);
+    w.style.display = hit ? 'block' : 'none';
+    if (hit) w.textContent = '🍷 That looks like wine — wine goes under Wine ▸ Req (Box Red = Malbec + Cab). Here it is counted as liquor bottles.';
   });
 }
+/* ---- UNLIMITED pull rows. The fixed lines (8 / 2 / 15) come first; after that every pull is its own shared line re<W|T|P><id>,
+   created on demand, so a busy night never runs out of room. Older extra lines (rx0-49) that already hold data still show. ---- */
+function fdPullRowHtml(x, ph) {
+  var num = function (id, p) { return '<input type="number" step="any" inputmode="decimal" placeholder="' + p + '" id="' + id + '">'; };
+  var isRe = x.pre === 'fdRe', clr = isRe ? 'fdReVoid(\'' + x.i + '\')' : 'fdClearPull(\'' + x.pre + '\',' + x.i + ')';
+  return '<div class="lq-pull" id="' + x.pre + 'Row' + x.i + '"><div class="lq-r"><input type="text" class="rqp" autocomplete="off" autocapitalize="words" placeholder="' + ph + '" id="' + x.pre + 'P' + x.i + '">' + num(x.pre + 'B' + x.i, 'Btls') + num(x.pre + 'O' + x.i, 'Oz') +
+    '<button type="button" class="rqx" tabindex="-1" title="' + (isRe ? 'Void this pull' : 'Clear this pull') + '" onclick="' + clr + '">×</button></div><div class="lq-warn" id="' + x.pre + 'W' + x.i + '" style="display:none"></div></div>';
+}
+function fdReRegister(pre, i, line) {
+  var have = fdOcFields(); if (have._reg && have._reg[line]) return; (have._reg = have._reg || {})[line] = 1;
+  have.push({ id: pre + 'P' + i, line: line, f: 'p' }); have.push({ id: pre + 'B' + i, line: line, f: 'b' }); have.push({ id: pre + 'O' + i, line: line, f: 'oz' });
+}
+function fdReNewId(L) { return 're' + L + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+// make the row for a shared line (re.. or an older rx..) if it is not on screen yet; returns its pull descriptor
+function fdReMake(k, pre, i, line) {
+  var B = FD_LX_BINS[k]; if (!B) return null;
+  for (var j = 0; j < B.dyn.length; j++) if (B.dyn[j].line === line) return B.dyn[j];
+  var host = document.getElementById('fdReX' + k); if (!host) return null;
+  var x = { pre: pre, i: i, line: line };
+  var div = document.createElement('div'); div.innerHTML = fdPullRowHtml(x, 'Extra pull product'); var row = div.firstChild;
+  row.setAttribute('data-line', line);
+  var before = null; for (var c = host.firstChild; c; c = c.nextSibling) { if ((c.getAttribute('data-line') || '') > line) { before = c; break; } }
+  host.insertBefore(row, before);
+  fdReRegister(pre, i, line);
+  B.dyn.push(x); return x;
+}
+function fdReNew(k) {   // a blank unlimited pull row for this bin (not shared until something is typed in it)
+  var B = FD_LX_BINS[k], id = fdReNewId(B.L), x = fdReMake(k, 'fdRe', id, id);
+  return x;
+}
+function fdReIsVoid(line) { var r = FD_OC && FD_OC.rows && FD_OC.rows[line]; return !!(r && r.f && r.f.x && r.f.x.v !== '' && r.f.x.v != null); }
+function fdReVoid(line) {
+  var ts = Date.now(), by = fdOcName(), rows = {};
+  rows[line] = { f: { x: { v: '1', ts: ts, by: by } } };
+  var row = document.getElementById('fdReRow' + line);
+  var has = ['P', 'B', 'O'].some(function (q) { var e = document.getElementById('fdRe' + q + line); return e && e.value.trim() !== ''; });
+  if (row) row.style.display = 'none';
+  if (has) { fdBqCommit(rows); } else { FD_OC.rows[line] = { f: { x: rows[line].f.x } }; }
+  fdLxRecalc();
+}
+function fdReSync(rows) {   // show a row for every shared pull line that has no row yet
+  Object.keys(rows || {}).forEach(function (line) {
+    var m = /^re([WTP])/.exec(line), k = -1;
+    if (m) { FD_LX_BINS.forEach(function (B, q) { if (B.L === m[1]) k = q; }); if (k >= 0) fdReMake(k, 'fdRe', line, line); }
+    else if (/^rx\d+$/.test(line)) {
+      var n = parseInt(line.slice(2), 10), has = ['p', 'b', 'oz'].some(function (f) { var c = rows[line].f && rows[line].f[f]; return c && c.v !== '' && c.v != null; });
+      if (has) { k = n < 10 ? 0 : (n < 25 ? 1 : 2); fdReMake(k, 'fdRx', n, line); }
+    }
+  });
+  FD_LX_BINS.forEach(function (B) { B.dyn.forEach(function (x) { var r = document.getElementById(x.pre + 'Row' + x.i); if (r && fdReIsVoidRows(rows, x.line)) r.style.display = 'none'; }); });
+}
+function fdReIsVoidRows(rows, line) { var r = rows && rows[line]; return !!(r && r.f && r.f.x && r.f.x.v !== '' && r.f.x.v != null); }
 // Pull rows: show the lines in use + one blank (at least 2), so the panel stays short. "+ Add pull" reveals one more.
 function fdPullHas(pre, i) { return ['P', 'B', 'O'].some(function (k) { var e = document.getElementById(pre + k + i); return e && e.value.trim() !== ''; }); }
 function fdReqLayout() {
@@ -1675,17 +1763,29 @@ function fdReqLayout() {
     var last = -1; B.pulls.forEach(function (x, j) { if (fdPullHas(x.pre, x.i)) last = j; });
     var show = Math.max(last + 2, 2, B.min || 0); if (show > B.pulls.length) show = B.pulls.length;
     B.pulls.forEach(function (x, j) { var r = document.getElementById(x.pre + 'Row' + x.i); if (r) r.style.display = j < show ? '' : 'none'; });
-    var used = 0; B.pulls.forEach(function (x) { if (fdPullHas(x.pre, x.i)) used++; });
+    var used = 0; B.pulls.concat(B.dyn).forEach(function (x) { if (!(x.line && fdReIsVoid(x.line)) && fdPullHas(x.pre, x.i)) used++; });
+    // unlimited: once every fixed line is used, keep one blank pull row ready at the bottom
+    var fixedFull = B.pulls.every(function (x) { return fdPullHas(x.pre, x.i); });
+    var blankDyn = B.dyn.some(function (x) { return !fdPullHas(x.pre, x.i) && !fdReIsVoid(x.line); });
+    if (fixedFull && !blankDyn && !B._making) { B._making = true; fdReNew(k); B._making = false; }
     var note = document.getElementById('fdReqNote' + k);
     if (note) {
-      if (used > B.cap) { note.style.display = 'block'; note.textContent = '⚠ ' + used + ' pulls — the Excel table only has ' + B.cap + ' lines for ' + B.bin + '. At Fill, repeat products are added together and any leftover goes into one "Other pulls" line (totals stay exact). Every pull is listed in the Req Log on the Weight Sheet.'; }
+      if (used > B.cap) { note.style.display = 'block'; note.textContent = '⚠ ' + used + ' pulls — the Excel table has ' + B.cap + ' lines for ' + B.bin + '. Keep going, there is no limit. At Fill, repeat products are added together and any leftover goes into one "Other pulls" line (totals stay exact). Every pull is listed in the Req Log on the Weight Sheet.'; }
       else { note.style.display = 'none'; }
     }
-    var more = document.getElementById('fdReqMore' + k); if (more) more.style.display = show < B.pulls.length ? '' : 'none';
+    var more = document.getElementById('fdReqMore' + k); if (more) more.style.display = '';
     B._show = show;
   });
 }
-function fdReqAdd(k) { var B = FD_LX_BINS[k]; B.min = (B._show || 2) + 1; fdReqLayout(); var x = B.pulls[B.min - 1]; var e = x && document.getElementById(x.pre + 'P' + x.i); if (e) e.focus(); }
+function fdReqAdd(k) {
+  var B = FD_LX_BINS[k], x, e;
+  if ((B._show || 2) < B.pulls.length) { B.min = (B._show || 2) + 1; fdReqLayout(); x = B.pulls[B.min - 1]; }
+  else {
+    x = B.dyn.filter(function (d) { return !fdPullHas(d.pre, d.i) && !fdReIsVoid(d.line); })[0] || fdReNew(k);
+    fdReqLayout();
+  }
+  e = x && document.getElementById(x.pre + 'P' + x.i); if (e) e.focus();
+}
 function fdLxN(id) { var e = document.getElementById(id); if (!e || e.value.trim() === '') return null; var n = parseFloat(e.value); return isNaN(n) ? null : n; }
 function fdLxRecalc() {
   fdWineWarn(); fdReqLayout();
@@ -1693,6 +1793,7 @@ function fdLxRecalc() {
     var o = 0, r = 0;
     B.open.forEach(function (i) { o += fdLxN('fdOpenLiqB' + i) || 0; });
     B.pulls.forEach(function (x) { r += fdLxN(x.pre + 'B' + x.i) || 0; });
+    B.dyn.forEach(function (x) { if (!fdReIsVoid(x.line)) r += fdLxN(x.pre + 'B' + x.i) || 0; });
     var set = function (id, t) { var e = document.getElementById(id); if (e) e.textContent = t; };
     set('fdLxOpen' + k, o); set('fdLxReq' + k, r); set('fdLxExp' + k, o + r);
     var c = fdLxN('fdLx' + k), d = document.getElementById('fdLxDiff' + k);
@@ -1732,18 +1833,13 @@ function fdRenderOpeningPanels() {
         return '<div class="lq-pane"><div class="lq-h">' + title + '<i>btls · oz</i></div><div class="lq-g' + (single ? ' s' : '') + '">' + g + '</div></div>';
       }
       var k = FD_LX_BINS.length;
-      var rxr = { Well: [0, 10], Tequila: [10, 25], Premium: [25, 50] }[bin], pulls = B.reqs.map(function (R) { return { pre: 'fdReq', i: R.q }; });
-      for (var xn = rxr[0]; xn < rxr[1]; xn++) pulls.push({ pre: 'fdRx', i: xn });
-      FD_LX_BINS.push({ bin: bin, cap: FD_WEIGHT_REQ_BLOCKS[bin].rows.length, open: B.lines.map(function (L) { return L.i; }), pulls: pulls });
-      function pullRow(x, ph) {
-        return '<div class="lq-pull" id="' + x.pre + 'Row' + x.i + '"><div class="lq-r"><input type="text" class="rqp" autocomplete="off" autocapitalize="words" placeholder="' + ph + '" id="' + x.pre + 'P' + x.i + '">' + num(x.pre + 'B' + x.i, 'Btls') + num(x.pre + 'O' + x.i, 'Oz') +
-          '<button type="button" class="rqx" tabindex="-1" title="Clear this pull" onclick="fdClearPull(\'' + x.pre + '\',' + x.i + ')">×</button></div><div class="lq-warn" id="' + x.pre + 'W' + x.i + '" style="display:none"></div></div>';
-      }
-      var reqHtml = pulls.map(function (x, j) { return pullRow(x, j < B.reqs.length ? 'Pull ' + (j + 1) + ' product' : 'Extra pull ' + (j - B.reqs.length + 1) + ' product'); }).join('');
+      var pulls = B.reqs.map(function (R) { return { pre: 'fdReq', i: R.q }; });
+      FD_LX_BINS.push({ bin: bin, L: { Well: 'W', Tequila: 'T', Premium: 'P' }[bin], cap: FD_WEIGHT_REQ_BLOCKS[bin].rows.length, open: B.lines.map(function (L) { return L.i; }), pulls: pulls, dyn: [] });
+      var reqHtml = pulls.map(function (x, j) { return fdPullRowHtml(x, 'Pull ' + (j + 1) + ' product'); }).join('');
       h += '<div class="lq-bin"><div class="lq-title">' + bin + '</div><div class="lq-cols">' +
         pane('Open', 'fdOpenLiq') +
         '<div class="lq-pane"><div class="lq-h">Req — pulls<i>product · btls · oz · negative = returned</i></div>' + reqHtml +
-        '<div class="lq-warn" id="fdReqNote' + k + '" style="display:none"></div><button type="button" class="rqadd" id="fdReqMore' + k + '" onclick="fdReqAdd(' + k + ')">+ Add pull</button></div>' +
+        '<div id="fdReX' + k + '"></div><div class="lq-warn" id="fdReqNote' + k + '" style="display:none"></div><button type="button" class="rqadd" id="fdReqMore' + k + '" onclick="fdReqAdd(' + k + ')">+ Add pull</button></div>' +
         pane('Close', 'fdCloseLiq') + '</div>' +
         '<div class="lq-chk"><span class="lq-eq">☀️ Bottles for changeover: Open <b id="fdLxOpen' + k + '">0</b> + Req <b id="fdLxReq' + k + '">0</b> = <b id="fdLxExp' + k + '">0</b> should be on hand</span>' +
         '<label class="lq-cnt">Counted at changeover ' + num('fdLx' + k, 'Btls') + '</label><span class="lq-diff" id="fdLxDiff' + k + '"></span></div></div>';
@@ -1828,8 +1924,15 @@ function fdOcMerge(a, b) { // per-field newest ts wins (same rule as the Worker)
 async function fdPushRows(day, rows) {
   var hdr = { 'X-FD-Secret': FD_SYNC_KEY, 'Content-Type': 'application/json' }, now = Date.now();
   var items = Object.keys(rows).map(function (line) { return { key: 'fdsheet:' + day + ':' + line, data: rows[line], ts: now }; });
-  var r = await fetch(FD_SYNC_URL + '/sync/sheets', { method: 'POST', headers: hdr, body: JSON.stringify({ items: items }) });
-  if (r.ok) return 'sheets';
+  // Small batches: the free Cloudflare plan lets one request make only ~50 database queries, and each line costs 2, so one big
+  // save (a whole night of counts) could be rejected. 10 lines per request is always safe.
+  var r = null;
+  for (var ci = 0; ci < items.length || ci === 0; ci += 10) {
+    r = await fetch(FD_SYNC_URL + '/sync/sheets', { method: 'POST', headers: hdr, body: JSON.stringify({ items: items.slice(ci, ci + 10) }) });
+    if (!r.ok) break;
+    if (!items.length) break;
+  }
+  if (r && r.ok) return 'sheets';
   if (r.status !== 404) throw new Error('Sync server answered HTTP ' + r.status + (r.status === 401 ? ' (wrong key)' : ''));
   // older Worker without /sync/sheets: shared "boh" table, merge on the client (same as the phone page)
   var g = await fetch(FD_SYNC_URL + '/sync/boh', { headers: { 'X-FD-Secret': FD_SYNC_KEY } });
@@ -1864,6 +1967,8 @@ function fdOcCollect() {
 }
 function fdOcApplyRows(rows) {
   var n = 0, latest = 0, who = {};
+  FD_OC.rows = fdOcMerge(rows || {}, FD_OC.pending || {});
+  if (typeof fdReSync === 'function') fdReSync(FD_OC.rows);
   fdOcFields().forEach(function (fl) {
     var x = rows && rows[fl.line] && rows[fl.line].f && rows[fl.line].f[fl.f];
     FD_OC.synced[fl.id] = x || null;
@@ -2017,6 +2122,7 @@ async function fdSaveOpeningCounts() {
     fdOcFields().forEach(function (fl) {
       if (/^fd(Open)/.test(fl.id)) return;          // opening fields are handled above
       var el = document.getElementById(fl.id); if (!el || el.value.trim() === '') return;
+      if (fdReIsVoid(fl.line)) return;              // a voided pull is not part of the counts
       (devRows[fl.line] = devRows[fl.line] || { f: {} }).f[fl.f] = { v: el.value.trim() };
     });
     Object.keys(FD_OC.rows || {}).forEach(function (l) {
@@ -2552,7 +2658,7 @@ async function fdRunFill() {
       if (plan && plan.log.length) {
         var lg = window.fdAddReqLog(bytes, plan.log, fflate); bytes = lg.bytes;
         var pb = plan.perBin, neg = plan.log.filter(function (l) { return (l.b != null && l.b < 0) || (l.oz != null && l.oz < 0); }).length;
-        results.push({ label: 'Requisitions', ok: !plan.notes.length, detail: plan.count + ' pull(s): Well ' + (pb.Well || 0) + ' · Tequila ' + (pb.Tequila || 0) + ' · Premium ' + (pb.Premium || 0) + (neg ? ' · ' + neg + ' return(s)/negative' : '') + (plan.notes.length ? ' · ' + plan.notes.join(' · ') : '') + (lg.skipped ? ' · Req Log NOT added: ' + lg.skipped : ' · full list in the Req Log (Weight Sheet, below the wine reqs)') });
+        results.push({ label: 'Requisitions', ok: !plan.notes.length, detail: plan.count + ' pull(s) found in the shared sheet: Well ' + (pb.Well || 0) + ' · Tequila ' + (pb.Tequila || 0) + ' · Premium ' + (pb.Premium || 0) + ' · entered by ' + Object.keys(plan.who || {}).map(function (n) { return n + ' (' + plan.who[n] + ')'; }).join(', ') + (neg ? ' · ' + neg + ' return(s)/negative' : '') + (plan.notes.length ? ' · ' + plan.notes.join(' · ') : '') + (lg.skipped ? ' · Req Log NOT added: ' + lg.skipped : ' · full list in the Req Log (Weight Sheet, below the wine reqs)') });
       }
       var bq = FD.dev.built.bcLog || [];
       if (bq.length) {
@@ -2645,9 +2751,7 @@ function fdRenderTally(map, mid) {
   for (var k = 0; k < 3; k++) {
     var o = 0, rq = 0;
     for (var i = 0; i < 8; i++) { var bin = FD_WEIGHT_LIQ_BIN_OF_ROW[FD_WEIGHT_LIQ_ROWS[i]]; if (bin === names[k]) o += fdTallyNum(rows, 'lo' + i, 'b') || 0; }
-    var qs = k === 0 ? [0, 8] : (k === 1 ? [8, 10] : [10, 25]), xs = k === 0 ? [0, 10] : (k === 1 ? [10, 25] : [25, 50]);
-    for (var j = qs[0]; j < qs[1]; j++) rq += fdTallyNum(rows, 'rq' + j, 'b') || 0;
-    for (var jx = xs[0]; jx < xs[1]; jx++) rq += fdTallyNum(rows, 'rx' + jx, 'b') || 0;
+    window.fdPlanReqs(rows).log.forEach(function (l) { if (l.bin === names[k] && l.b != null) rq += l.b; });   // every pull: fixed lines, older extras and unlimited ones (voided left out)
     var cnt = fdTallyNum(rows, 'lx' + k, 'b'), vv = cnt == null ? null : cnt - (o + rq);
     if (cnt != null) any = true;
     h += '<tr><td>' + names[k] + '</td><td>' + fdFmt(o) + '</td><td>' + fdFmt(rq) + '</td><td>' + fdFmt(o + rq) + '</td><td>' + fdFmt(cnt) + '</td><td class="' + (vv == null ? '' : (vv < 0 ? 'v-short' : (vv > 0 ? 'v-over' : 'v-ok'))) + '">' + (vv == null ? '—' : (vv > 0 ? '+' : '') + fdFmt(vv)) + '</td></tr>';
